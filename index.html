@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>فرم اپل آیدی</title>
+<style>
+  :root{
+    --bg:#eef0f3; --panel:#ffffff; --ink:#16181d; --muted:#5b6270;
+    --line:#d7dbe2; --accent:#0a6cff; --accent-ink:#ffffff;
+    --ok:#0c7a3e; --warn:#9a5b00; --warn-bg:#fff4e0; --ok-bg:#e6f5ec;
+    --field:#f7f8fa;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101216; --panel:#1a1d24; --ink:#eef0f4; --muted:#a3aab8;
+      --line:#2c313c; --accent:#3b8bff; --field:#12141a;
+      --ok:#4cc983; --warn:#e0a83e; --warn-bg:#2c2312; --ok-bg:#12291b;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:Tahoma,"Segoe UI",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 14px 40px}
+  .layout{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+
+  /* ---------- controls (never printed) ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .drop{border:2px dashed var(--line);border-radius:14px;padding:12px;background:var(--field)}
+  .drop.over{border-color:var(--accent)}
+  .btn{
+    border:0;border-radius:11px;padding:10px 18px;font-size:15px;font-weight:bold;
+    background:var(--accent);color:var(--accent-ink);width:100%;
+  }
+  .btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:normal}
+  .btn:active{transform:translateY(1px)}
+  .status{display:none;border-radius:11px;padding:9px 12px;font-size:13.5px;line-height:1.9;margin-top:12px}
+  .status.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+  .status.warn{display:block;background:var(--warn-bg);color:var(--warn)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .fields .full{grid-column:1/-1}
+  label.f{display:block;font-size:12.5px;color:var(--muted)}
+  label.f input{
+    display:block;width:100%;margin-top:5px;min-height:42px;border:1px solid var(--line);
+    border-radius:10px;background:var(--field);color:var(--ink);padding:8px 10px;font-size:14px;
+  }
+  label.f input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+
+  /* ---------- the paper form ---------- */
+  .sheet{
+    background:#fff;color:#111;border:1px solid #c9ccd2;border-radius:6px;
+    padding:24px 30px 22px;
+    box-shadow:0 8px 28px rgba(0,0,0,.10);
+    font-family:Tahoma,"Segoe UI",sans-serif;
+  }
+  .sheet-head{
+    display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:14px;
+    font-size:16px;
+  }
+  .customer{display:flex;align-items:flex-end;gap:10px;flex:1 1 auto;min-width:0}
+  .customer .lbl{white-space:nowrap;padding-bottom:6px}
+  .customer-line{
+    flex:1 1 auto;min-width:240px;min-height:38px;
+    border-bottom:2px dotted #444;
+    padding:2px 10px 5px;font-weight:bold;font-size:17px;line-height:1.6;
+    word-break:break-word;
+  }
+  .sheet-head .date{white-space:nowrap;padding-bottom:6px;font-size:15px}
+  .sheet h2{
+    text-align:center;font-size:26px;margin:0 0 16px;letter-spacing:.5px;
+    font-family:"Segoe UI",Tahoma,sans-serif;
+  }
+  .sheet table{width:100%;border-collapse:collapse;direction:ltr}
+  .sheet th,.sheet td{border:1.5px solid #222;padding:9px 12px;font-size:15px;vertical-align:middle}
+  .sheet th{width:170px;text-align:left;background:#f2f2f2;font-family:"Segoe UI",Tahoma,sans-serif}
+  .sheet td{font-family:ui-monospace,Consolas,"Courier New",monospace;word-break:break-all}
+  .sheet td .q{display:block;font-family:"Segoe UI",Tahoma,sans-serif;font-size:14px;margin-bottom:3px}
+  .sheet td .a{font-weight:bold}
+  .sheet .empty{color:#999}
+  .sheet .warn-note{font-size:14.5px;line-height:2.1;margin:18px 0 0;text-align:justify}
+  .sheet .warn-note b{font-size:15px}
+  .sheet .sig{font-size:15px;line-height:2.2;margin:16px 0 0}
+  .sheet .sign-space{height:56px}
+  /* second copy + cut line exist for print only; screen stays one form */
+  .copy-label,.cut-line,.copy.archive{display:none}
+
+  @media (max-width:640px){
+    .sheet{padding:18px 14px 16px}
+    .sheet-head{gap:8px;margin-bottom:10px}
+    .customer{flex:1 1 100%}
+    .customer-line{min-width:0}
+    .sheet-head .date{margin-right:auto;padding-bottom:0}
+    .sheet h2{font-size:21px;margin-bottom:12px}
+    .sheet th{width:104px}
+    .sheet th,.sheet td{padding:7px 8px;font-size:13px}
+    .sheet .warn-note,.sheet .sig{font-size:13.5px}
+  }
+  @media print{
+    @page{size:A4 portrait;margin:10mm}
+    body{background:#fff;padding:0}
+    .wrap{max-width:none;padding:0}
+    .panel{display:none !important}
+    .layout{display:block}
+    /* ONE A4 portrait page: customer copy top half, archive copy
+       bottom half, dashed cut line in the middle. Printable height
+       under 10mm margins is 277mm; sheet is 274mm (135 + 4 + 135),
+       so the cut sits at the page middle and nothing spills. */
+    .sheet{
+      border:0;border-radius:0;box-shadow:none;min-width:0;
+      padding:0;width:100%;box-sizing:border-box;
+      height:274mm;max-height:274mm;overflow:hidden;
+      display:flex;flex-direction:column;
+      page-break-inside:avoid;break-inside:avoid;
+    }
+    .copy{display:flex;flex-direction:column;height:135mm;overflow:hidden}
+    .copy.archive{display:flex}
+    .copy-label{display:block;font-size:11.5px;font-weight:bold;color:#555;margin-bottom:4px}
+    .cut-line{
+      display:flex;align-items:center;gap:8px;height:4mm;
+      color:#666;font-size:12px;line-height:1;
+    }
+    .cut-line::before,.cut-line::after{
+      content:"";flex:1;border-top:1.5px dashed #888;
+    }
+    .sheet-head{margin-bottom:6px;font-size:15px}
+    .customer-line{min-width:70mm;min-height:30px}
+    .sheet h2{font-size:20px;margin-bottom:7px}
+    .sheet th,.sheet td{padding:4px 10px;font-size:13px}
+    .sheet td .q{font-size:13px}
+    .sheet .warn-note{font-size:12.5px;line-height:1.85;margin-top:8px}
+    .sheet .warn-note b{font-size:13px}
+    .sheet .sig{font-size:13px;line-height:1.9;margin-top:6px}
+    /* signature space absorbs any extra wrapped lines */
+    .sheet .sign-space{flex:1;min-height:16px;height:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="layout">
+
+    <section class="panel" aria-label="پنل کنترل">
+      <div class="drop" id="drop">
+        <button class="btn" id="pick" type="button">انتخاب فایل txt یا xlsx</button>
+        <input type="file" id="file" accept=".txt,.xlsx,text/plain" hidden>
+      </div>
+
+      <div class="status" id="status" role="status"></div>
+
+      <div class="fields">
+        <label class="f full">ID
+          <input id="in-email" class="ltr" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="example@icloud.com">
+        </label>
+        <label class="f full">Password
+          <input id="in-pass" class="ltr" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">Birthday
+          <input id="in-bdate" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="1990/01/01">
+        </label>
+        <label class="f">Recovery Num
+          <input id="in-recovery" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">Q1
+          <input id="in-security1" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">جواب Q1
+          <input id="in-security1ans" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">Q2
+          <input id="in-security2" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">جواب Q2
+          <input id="in-security2ans" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">Q3
+          <input id="in-security3" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">جواب Q3
+          <input id="in-security3ans" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f">نام مشتری
+          <input id="in-buyer" type="text" autocomplete="off">
+        </label>
+        <label class="f">تاریخ
+          <input id="in-date" type="text" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="printBtn" type="button">پرینت</button>
+        <button class="btn secondary" id="saveBtn" type="button">ذخیره آرشیو</button>
+      </div>
+    </section>
+
+    <div class="sheet-wrap">
+      <div class="sheet" id="sheet">
+        <div class="copy" id="copy-customer">
+          <div class="copy-label">نسخه مشتری</div>
+          <div class="sheet-head">
+            <div class="customer"><span class="lbl">نام مشتری:</span><span class="customer-line" data-v="buyer"></span></div>
+            <div class="date">تاریخ: <span data-v="date"></span></div>
+          </div>
+          <h2 dir="ltr">Apple ID</h2>
+          <table>
+            <tr><th>ID</th><td data-v="email">—</td></tr>
+            <tr><th>Password</th><td data-v="pass">—</td></tr>
+            <tr><th>Birthday</th><td data-v="bdate">—</td></tr>
+            <tr><th>Recovery Num</th><td data-v="recovery">—</td></tr>
+            <tr><th>Q1</th><td><span class="q" data-v="security1">—</span><span class="a" data-v="security1ans"></span></td></tr>
+            <tr><th>Q2</th><td><span class="q" data-v="security2">—</span><span class="a" data-v="security2ans"></span></td></tr>
+            <tr><th>Q3</th><td><span class="q" data-v="security3">—</span><span class="a" data-v="security3ans"></span></td></tr>
+          </table>
+          <p class="warn-note"><b>نکته مهم:</b> پس از لاگین کردن اپل آیدی حتماً از تنظیمات گزینه <span dir="ltr">Find My</span> را خاموش نمایید؛ در غیر این صورت مسئولیت بروز هرگونه مشکل به عهده خریدار می‌باشد. <span dir="ltr">(Settings&gt;AppleID&gt;Find My)</span></p>
+          <p class="sig">نکات فوق مورد تایید اینجانب می‌باشد.</p>
+          <p class="sig">امضاء و اثر انگشت:</p>
+          <div class="sign-space"></div>
+        </div>
+        <div class="cut-line" aria-hidden="true"><span>✂</span></div>
+        <!-- archive copy is cloned from the customer copy by script -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEYS = ["email","pass","bdate","recovery",
+              "security1","security1ans","security2","security2ans","security3","security3ans"];
+  var LABELS = {email:"ID",pass:"Password",bdate:"Birthday",
+                security1:"Q1",security1ans:"جواب Q1",security2:"Q2",security2ans:"جواب Q2",
+                security3:"Q3",security3ans:"جواب Q3"};
+  var ALIASES = {
+    email:"email", id:"email", appleid:"email", username:"email", user:"email", mail:"email",
+    pass:"pass", password:"pass", pwd:"pass",
+    bdate:"bdate", birthday:"bdate", dob:"bdate", dateofbirth:"bdate", birthdate:"bdate",
+    recovery:"recovery", recoverynum:"recovery", recoverynumber:"recovery", phone:"recovery",
+    security1:"security1", q1:"security1", question1:"security1", sq1:"security1",
+    security1ans:"security1ans", security1answer:"security1ans", answer1:"security1ans", a1:"security1ans", ans1:"security1ans",
+    security2:"security2", q2:"security2", question2:"security2", sq2:"security2",
+    security2ans:"security2ans", security2answer:"security2ans", answer2:"security2ans", a2:"security2ans", ans2:"security2ans",
+    security3:"security3", q3:"security3", question3:"security3", sq3:"security3",
+    security3ans:"security3ans", security3answer:"security3ans", answer3:"security3ans", a3:"security3ans", ans3:"security3ans"
+  };
+
+  function $(id){ return document.getElementById(id); }
+
+  /* archive copy = identical clone of the customer copy (print only
+     on screen here; both halves always carry the same filled data) */
+  (function(){
+    var archive = $("copy-customer").cloneNode(true);
+    archive.id = "copy-archive";
+    archive.classList.add("archive");
+    archive.querySelector(".copy-label").textContent = "نسخه آرشیو";
+    $("sheet").appendChild(archive);
+  })();
+  function normKey(s){
+    return String(s||"").toLowerCase().replace(/[\s_\-]/g,"").replace(/[^a-z0-9]/g,"");
+  }
+  function cleanVal(s){
+    s = String(s==null?"":s).trim();
+    s = s.replace(/,$/,"").trim();
+    if ((s[0]==='"' && s[s.length-1]==='"') || (s[0]==="'" && s[s.length-1]==="'")) s = s.slice(1,-1).trim();
+    return s;
+  }
+
+  /* ---------- render ---------- */
+  function todayJalali(){
+    try{
+      return new Intl.DateTimeFormat("fa-IR-u-ca-persian",
+        {day:"numeric",month:"long",year:"numeric"}).format(new Date());
+    }catch(e){ return ""; }
+  }
+  function setAll(key, value, dashWhenEmpty){
+    document.querySelectorAll('[data-v="'+key+'"]').forEach(function(el){
+      el.textContent = value || (dashWhenEmpty ? "—" : "");
+      el.classList.toggle("empty", !value && !!dashWhenEmpty);
+    });
+  }
+  function render(){
+    KEYS.forEach(function(k){
+      setAll(k, $("in-"+k).value.trim(), k.indexOf("ans")===-1);
+    });
+    setAll("buyer", $("in-buyer").value.trim(), false);
+    setAll("date", $("in-date").value.trim(), false);
+  }
+  ["buyer","date"].concat(KEYS).forEach(function(k){
+    $("in-"+k).addEventListener("input", render);
+  });
+  $("in-date").value = todayJalali();
+  render();
+
+  /* ---------- status ---------- */
+  function status(kind, msg){
+    var el = $("status");
+    el.className = "status " + kind;
+    el.textContent = msg;
+  }
+  function reportFilled(found){
+    var missing = [];
+    ["email","pass","bdate","security1","security1ans","security2","security2ans","security3","security3ans"]
+      .forEach(function(k){ if (!found[k]) missing.push(LABELS[k]); });
+    if (missing.length){
+      status("warn","خالی ماند: " + missing.join("، "));
+    } else {
+      status("ok","فرم پر شد.");
+    }
+  }
+  function applyData(data){
+    var found = {};
+    KEYS.forEach(function(k){
+      if (data[k]){ $("in-"+k).value = data[k]; found[k] = true; }
+    });
+    render();
+    reportFilled(found);
+  }
+
+  /* ---------- txt parsing ---------- */
+  function parseText(text){
+    var data = {};
+    String(text).split(/\r?\n/).forEach(function(line){
+      var m = line.match(/^\s*"?([A-Za-z][A-Za-z0-9 _\-]*)"?\s*[:=]\s*(.*)$/);
+      if (!m) return;
+      var key = ALIASES[normKey(m[1])];
+      if (key && !data[key]) data[key] = cleanVal(m[2]);
+    });
+    return data;
+  }
+
+  /* ---------- xlsx parsing (local, no libraries) ---------- */
+  function inflate(bytes, method){
+    if (method === 0) return Promise.resolve(bytes);
+    if (typeof DecompressionStream === "undefined")
+      return Promise.reject(new Error("no-inflate"));
+    var stream = new Blob([bytes]).stream()
+      .pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Response(stream).arrayBuffer()
+      .then(function(buf){ return new Uint8Array(buf); });
+  }
+  function unzip(buf){
+    var view = new DataView(buf), bytes = new Uint8Array(buf);
+    var eocd = -1;
+    for (var i = bytes.length - 22; i >= 0 && i >= bytes.length - 66000; i--){
+      if (view.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if (eocd < 0) return Promise.reject(new Error("bad-zip"));
+    var count = view.getUint16(eocd + 10, true);
+    var pos = view.getUint32(eocd + 16, true);
+    var entries = [];
+    for (var n = 0; n < count; n++){
+      if (view.getUint32(pos, true) !== 0x02014b50) break;
+      var method = view.getUint16(pos + 10, true);
+      var compSize = view.getUint32(pos + 20, true);
+      var nameLen = view.getUint16(pos + 28, true);
+      var extraLen = view.getUint16(pos + 30, true);
+      var commentLen = view.getUint16(pos + 32, true);
+      var localOff = view.getUint32(pos + 42, true);
+      var name = new TextDecoder().decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      entries.push({name:name, method:method, compSize:compSize, localOff:localOff});
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    var files = {};
+    var chain = Promise.resolve();
+    entries.forEach(function(e){
+      chain = chain.then(function(){
+        var lo = e.localOff;
+        if (view.getUint32(lo, true) !== 0x04034b50) return;
+        var ln = view.getUint16(lo + 26, true), le = view.getUint16(lo + 28, true);
+        var start = lo + 30 + ln + le;
+        return inflate(bytes.subarray(start, start + e.compSize), e.method)
+          .then(function(out){ files[e.name] = out; });
+      });
+    });
+    return chain.then(function(){ return files; });
+  }
+  function xmlText(bytes){
+    return new DOMParser().parseFromString(new TextDecoder().decode(bytes), "text/xml");
+  }
+  function colIndex(ref){
+    var letters = String(ref||"").replace(/[^A-Z]/gi,"").toUpperCase(), n = 0;
+    for (var i=0;i<letters.length;i++) n = n*26 + (letters.charCodeAt(i)-64);
+    return n - 1;
+  }
+  function parseXlsx(buf){
+    return unzip(buf).then(function(files){
+      var shared = [];
+      if (files["xl/sharedStrings.xml"]){
+        var sdoc = xmlText(files["xl/sharedStrings.xml"]);
+        Array.prototype.forEach.call(sdoc.getElementsByTagName("si"), function(si){
+          var t = "";
+          Array.prototype.forEach.call(si.getElementsByTagName("t"), function(node){ t += node.textContent; });
+          shared.push(t);
+        });
+      }
+      var sheetName = files["xl/worksheets/sheet1.xml"] ? "xl/worksheets/sheet1.xml"
+        : Object.keys(files).filter(function(n){ return /^xl\/worksheets\/[^/]+\.xml$/.test(n); })[0];
+      if (!sheetName) throw new Error("no-sheet");
+      var doc = xmlText(files[sheetName]);
+      var rows = [];
+      Array.prototype.forEach.call(doc.getElementsByTagName("row"), function(row){
+        var cells = [];
+        Array.prototype.forEach.call(row.getElementsByTagName("c"), function(c){
+          var type = c.getAttribute("t"), val = "";
+          var v = c.getElementsByTagName("v")[0];
+          if (type === "s" && v) val = shared[parseInt(v.textContent,10)] || "";
+          else if (type === "inlineStr"){
+            Array.prototype.forEach.call(c.getElementsByTagName("t"), function(t){ val += t.textContent; });
+          } else if (v) val = v.textContent;
+          cells[colIndex(c.getAttribute("r"))] = cleanVal(val);
+        });
+        rows.push(cells);
+      });
+
+      var data = {};
+      for (var r = 0; r < rows.length - 1; r++){
+        var hits = 0;
+        rows[r].forEach(function(cell){ if (ALIASES[normKey(cell)]) hits++; });
+        if (hits >= 3){
+          rows[r].forEach(function(cell, ci){
+            var key = ALIASES[normKey(cell)];
+            if (key && rows[r+1][ci] && !data[key]) data[key] = rows[r+1][ci];
+          });
+        }
+      }
+      rows.forEach(function(cells){
+        cells.forEach(function(cell, ci){
+          if (!cell) return;
+          var key = ALIASES[normKey(cell)];
+          if (key && cells[ci+1] && !data[key]) data[key] = cells[ci+1];
+          var m = String(cell).match(/^\s*([A-Za-z][A-Za-z0-9 _\-]*)\s*[:=]\s*(.+)$/);
+          if (m){
+            var k2 = ALIASES[normKey(m[1])];
+            if (k2 && !data[k2]) data[k2] = cleanVal(m[2]);
+          }
+        });
+      });
+      return data;
+    });
+  }
+
+  /* ---------- file intake ---------- */
+  function handleFile(file){
+    if (!file) return;
+    var name = (file.name || "").toLowerCase();
+    if (/\.xlsx$/.test(name)){
+      file.arrayBuffer().then(parseXlsx).then(function(data){
+        if (!Object.keys(data).length)
+          status("warn","چیزی در فایل پیدا نشد.");
+        else applyData(data);
+      }).catch(function(){
+        status("warn","فایل اکسل خوانده نشد.");
+      });
+    } else {
+      var reader = new FileReader();
+      reader.onload = function(){
+        var data = parseText(reader.result);
+        if (!Object.keys(data).length)
+          status("warn","چیزی در فایل پیدا نشد.");
+        else applyData(data);
+      };
+      reader.onerror = function(){ status("warn","فایل خوانده نشد."); };
+      reader.readAsText(file);
+    }
+  }
+  $("pick").addEventListener("click", function(){ $("file").click(); });
+  $("file").addEventListener("change", function(e){
+    handleFile(e.target.files[0]);
+    e.target.value = "";
+  });
+  var drop = $("drop");
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+
+  /* ---------- print / save ---------- */
+  function emailName(){
+    var email = $("in-email").value.trim();
+    return email ? email.replace(/[\\\/:*?"<>|]/g,"_") : "";
+  }
+  var printStarted = false;
+  window.addEventListener("beforeprint", function(){ printStarted = true; });
+  $("printBtn").addEventListener("click", function(){
+    var name = emailName();
+    if (name) document.title = name;   // Save-as-PDF defaults to <email>.pdf
+    printStarted = false;
+    // In the sandboxed preview window.print() can be silently blocked;
+    // only there (or if no print started) fall back to the Ctrl+P hint.
+    var inFrame = false;
+    try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+    setTimeout(function(){
+      if (!printStarted || inFrame)
+        status("warn","اگر منوی چاپ نیامد، Ctrl+P بزن.");
+    }, 800);
+    try { window.print(); }
+    catch (e){ status("warn","اگر منوی چاپ نیامد، Ctrl+P بزن."); }
+  });
+  $("saveBtn").addEventListener("click", function(){
+    var name = emailName();
+    if (!name){
+      status("warn","اول ID را وارد کن.");
+      return;
+    }
+    document.title = name;
+    var css = "@page{size:A4 portrait;margin:10mm}" +
+      "*{box-sizing:border-box}" +
+      "body{margin:0;font-family:Tahoma,'Segoe UI',sans-serif;color:#111;background:#eef0f3}" +
+      ".toolbar{padding:14px 12mm 0;max-width:210mm;margin:0 auto}" +
+      ".toolbar button{font:inherit;font-weight:bold;min-height:44px;padding:10px 28px;" +
+      "border:0;border-radius:11px;background:#0a6cff;color:#fff;cursor:pointer}" +
+      ".sheet{background:#fff;max-width:210mm;margin:14px auto;padding:8mm 12mm;" +
+      "box-shadow:0 8px 28px rgba(0,0,0,.10)}" +
+      ".copy{padding:4mm 0 6mm}" +
+      ".copy-label{font-size:11.5px;font-weight:bold;color:#555;margin-bottom:4px}" +
+      ".cut-line{display:flex;align-items:center;gap:8px;color:#666;font-size:12px;line-height:1}" +
+      ".cut-line::before,.cut-line::after{content:'';flex:1;border-top:1.5px dashed #888}" +
+      ".sheet-head{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:14px;font-size:16px}" +
+      ".customer{display:flex;align-items:flex-end;gap:10px;flex:1 1 auto;min-width:0}" +
+      ".customer .lbl{white-space:nowrap;padding-bottom:6px}" +
+      ".customer-line{flex:1 1 auto;min-width:70mm;min-height:38px;border-bottom:2px dotted #444;" +
+      "padding:2px 10px 5px;font-weight:bold;font-size:17px;line-height:1.6;word-break:break-word}" +
+      ".sheet-head .date{white-space:nowrap;padding-bottom:6px;font-size:15px}" +
+      ".sheet h2{text-align:center;font-size:26px;margin:0 0 16px;font-family:'Segoe UI',Tahoma,sans-serif}" +
+      ".sheet table{width:100%;border-collapse:collapse;direction:ltr}" +
+      ".sheet th,.sheet td{border:1.5px solid #222;padding:9px 12px;font-size:15px}" +
+      ".sheet th{width:170px;text-align:left;background:#f2f2f2;font-family:'Segoe UI',Tahoma,sans-serif}" +
+      ".sheet td{font-family:Consolas,'Courier New',monospace;word-break:break-all}" +
+      ".sheet td .q{display:block;font-family:'Segoe UI',Tahoma,sans-serif;font-size:14px;margin-bottom:3px}" +
+      ".sheet td .a{font-weight:bold}.sheet .empty{color:#999}" +
+      ".sheet .warn-note{font-size:14.5px;line-height:2.1;margin:18px 0 0;text-align:justify}" +
+      ".sheet .sig{font-size:15px;line-height:2.2;margin:16px 0 0}" +
+      ".sheet .sign-space{height:56px}" +
+      /* print rules last so they win over the screen rules above:
+         ONE A4 portrait page, customer copy top half, archive copy
+         bottom half, dashed cut line in the middle (135+4+135mm
+         under 10mm margins, nothing spills to page 2) */
+      "@media print{body{background:#fff}.toolbar{display:none}" +
+      ".sheet{padding:0;margin:0;max-width:none;width:100%;box-shadow:none;" +
+      "height:274mm;max-height:274mm;overflow:hidden;display:flex;flex-direction:column;" +
+      "page-break-inside:avoid;break-inside:avoid}" +
+      ".copy{display:flex;flex-direction:column;height:135mm;overflow:hidden;padding:0}" +
+      ".cut-line{height:4mm}" +
+      ".sheet-head{margin-bottom:6px;font-size:15px}" +
+      ".customer-line{min-height:30px}" +
+      ".sheet h2{font-size:20px;margin-bottom:7px}" +
+      ".sheet th,.sheet td{padding:4px 10px;font-size:13px}" +
+      ".sheet td .q{font-size:13px}" +
+      ".sheet .warn-note{font-size:12.5px;line-height:1.85;margin-top:8px}" +
+      ".sheet .sig{font-size:13px;line-height:1.9;margin-top:6px}" +
+      ".sheet .sign-space{flex:1;min-height:16px;height:auto}}";
+    var esc = name.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+    var doc = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\"><head><meta charset=\"utf-8\">" +
+      "<title>" + esc + "</title><style>" + css + "</style></head><body>" +
+      "<div class=\"toolbar\"><button type=\"button\" onclick=\"window.print()\">پرینت</button></div>" +
+      $("sheet").outerHTML + "</body></html>";
+    var url = URL.createObjectURL(new Blob([doc], {type:"text/html;charset=utf-8"}));
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name + ".html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    status("ok","ذخیره شد.");
+  });
+})();
+</script>
+</body>
+</html>
