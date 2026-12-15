@@ -26,7 +26,7 @@
     font-family:Tahoma,"Segoe UI",system-ui,sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
-  button,input{font:inherit}
+  button,input,textarea{font:inherit}
   button{min-height:44px;cursor:pointer}
   .wrap{max-width:1180px;margin:0 auto;padding:18px 14px 40px}
   .layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
@@ -35,6 +35,12 @@
 
   /* ---------- controls (never printed) ---------- */
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .paste{
+    display:block;width:100%;min-width:0;resize:vertical;min-height:64px;
+    border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);
+    padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:12px;
+  }
+  .paste::placeholder{color:var(--muted);font-family:Tahoma,"Segoe UI",system-ui,sans-serif}
   .drop{border:2px dashed var(--line);border-radius:14px;padding:12px;background:var(--field)}
   .drop.over{border-color:var(--accent)}
   .btn{
@@ -55,6 +61,7 @@
   }
   label.f input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:13px}
   .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .actions .full{grid-column:1/-1}
 
   /* ---------- the paper form ---------- */
   .sheet{
@@ -178,6 +185,8 @@
   <div class="layout">
 
     <section class="panel" aria-label="پنل کنترل">
+      <textarea class="paste" id="pasteBox" rows="3" dir="auto" spellcheck="false"
+        aria-label="چسباندن متن سفارش" placeholder="متن سفارش را اینجا بچسبان"></textarea>
       <div class="drop" id="drop">
         <button class="btn" id="pick" type="button">انتخاب فایل txt یا xlsx</button>
         <input type="file" id="file" accept=".txt,.xlsx,text/plain" hidden>
@@ -199,19 +208,19 @@
           <input id="in-recovery" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
         </label>
         <label class="f">Q1
-          <input id="in-security1" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+          <input id="in-security1" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr" value="What is the first name of your best friend in high school?">
         </label>
         <label class="f">جواب Q1
           <input id="in-security1ans" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
         </label>
         <label class="f">Q2
-          <input id="in-security2" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+          <input id="in-security2" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr" value="What is your dream job?">
         </label>
         <label class="f">جواب Q2
           <input id="in-security2ans" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
         </label>
         <label class="f">Q3
-          <input id="in-security3" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
+          <input id="in-security3" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr" value="In what city did your parents meet?">
         </label>
         <label class="f">جواب Q3
           <input id="in-security3ans" class="ltr" type="text" autocomplete="off" spellcheck="false" dir="ltr">
@@ -228,7 +237,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn" id="printBtn" type="button">پرینت</button>
+        <button class="btn full" id="printSaveBtn" type="button">چاپ و ذخیره</button>
+        <button class="btn secondary" id="printBtn" type="button">پرینت</button>
         <button class="btn secondary" id="saveBtn" type="button">ذخیره آرشیو</button>
       </div>
     </section>
@@ -349,8 +359,9 @@
   }
   function reportFilled(found){
     var missing = [];
+    /* preset questions count as filled even when the source omits them */
     ["email","pass","bdate","security1","security1ans","security2","security2ans","security3","security3ans"]
-      .forEach(function(k){ if (!found[k]) missing.push(LABELS[k]); });
+      .forEach(function(k){ if (!$("in-"+k).value.trim()) missing.push(LABELS[k]); });
     if (missing.length){
       status("warn","خالی ماند: " + missing.join("، "));
     } else {
@@ -366,15 +377,28 @@
     reportFilled(found);
   }
 
-  /* ---------- txt parsing ---------- */
+  /* ---------- txt / pasted-text parsing ---------- */
   function parseText(text){
     var data = {};
     String(text).split(/\r?\n/).forEach(function(line){
-      var m = line.match(/^\s*"?([A-Za-z][A-Za-z0-9 _\-]*)"?\s*[:=]\s*(.*)$/);
+      var m = line.match(/^\s*#?\d*\s*"?([A-Za-z][A-Za-z0-9 _\-]*)"?\s*[:=]\s*(.*)$/);
       if (!m) return;
       var key = ALIASES[normKey(m[1])];
       if (key && !data[key]) data[key] = cleanVal(m[2]);
     });
+    if (Object.keys(data).length < 3){
+      /* pasted as one line: split on the known key names */
+      var flat = " " + String(text).replace(/\s+/g, " ");
+      var re = /\b(email|pass|password|security1ans|security2ans|security3ans|security1|security2|security3|bdate|birthday|recovery)\s*[:=]\s*/gi;
+      var hits = [], m2;
+      while ((m2 = re.exec(flat)) !== null)
+        hits.push({key:ALIASES[normKey(m2[1])], from:re.lastIndex, at:m2.index});
+      hits.forEach(function(h, i){
+        var end = i + 1 < hits.length ? hits[i+1].at : flat.length;
+        var val = cleanVal(flat.slice(h.from, end));
+        if (h.key && val) data[h.key] = val;
+      });
+    }
     return data;
   }
 
@@ -529,6 +553,24 @@
     if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
   });
 
+  /* ---------- paste box: supplier text fills the form ---------- */
+  var pasteBox = $("pasteBox");
+  function fillFromPaste(warnIfEmpty){
+    var text = pasteBox.value.trim();
+    if (!text) return;
+    var data = parseText(text);
+    if (!Object.keys(data).length){
+      if (warnIfEmpty) status("warn","چیزی در متن پیدا نشد.");
+      return;
+    }
+    applyData(data);
+  }
+  pasteBox.addEventListener("paste", function(){
+    setTimeout(function(){ fillFromPaste(true); }, 0);
+  });
+  pasteBox.addEventListener("input", function(){ fillFromPaste(false); });
+  pasteBox.addEventListener("focus", function(){ pasteBox.select(); });
+
   /* ---------- print / save ---------- */
   function emailName(){
     var email = $("in-email").value.trim();
@@ -536,7 +578,7 @@
   }
   var printStarted = false;
   window.addEventListener("beforeprint", function(){ printStarted = true; });
-  $("printBtn").addEventListener("click", function(){
+  function doPrint(){
     var name = emailName();
     if (name) document.title = name;   // Save-as-PDF defaults to <email>.pdf
     printStarted = false;
@@ -550,12 +592,12 @@
     }, 800);
     try { window.print(); }
     catch (e){ status("warn","اگر منوی چاپ نیامد، Ctrl+P بزن."); }
-  });
-  $("saveBtn").addEventListener("click", function(){
+  }
+  function doSave(){
     var name = emailName();
     if (!name){
       status("warn","اول ID را وارد کن.");
-      return;
+      return false;
     }
     document.title = name;
     var css = "@page{size:A4 portrait;margin:10mm}" +
@@ -632,6 +674,13 @@
     a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
     status("ok","ذخیره شد.");
+    return true;
+  }
+  $("printBtn").addEventListener("click", doPrint);
+  $("saveBtn").addEventListener("click", doSave);
+  $("printSaveBtn").addEventListener("click", function(){
+    /* download first, then print, so neither blocks the other */
+    if (doSave()) setTimeout(doPrint, 350);
   });
 })();
 </script>
