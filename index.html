@@ -29,8 +29,9 @@
   button,input{font:inherit}
   button{min-height:44px;cursor:pointer}
   .wrap{max-width:1180px;margin:0 auto;padding:18px 14px 40px}
-  .layout{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
-  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+  .layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  .layout>*{min-width:0}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 
   /* ---------- controls (never printed) ---------- */
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -47,9 +48,9 @@
   .status.warn{display:block;background:var(--warn-bg);color:var(--warn)}
   .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .fields .full{grid-column:1/-1}
-  label.f{display:block;font-size:12.5px;color:var(--muted)}
+  label.f{display:block;font-size:12.5px;color:var(--muted);min-width:0}
   label.f input{
-    display:block;width:100%;margin-top:5px;min-height:42px;border:1px solid var(--line);
+    display:block;width:100%;min-width:0;margin-top:5px;min-height:42px;border:1px solid var(--line);
     border-radius:10px;background:var(--field);color:var(--ink);padding:8px 10px;font-size:14px;
   }
   label.f input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:13px}
@@ -63,46 +64,70 @@
     font-family:Tahoma,"Segoe UI",sans-serif;
   }
   .sheet-head{
-    display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:14px;
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;flex-wrap:nowrap;margin-bottom:6px;
     font-size:16px;
   }
-  .customer{display:flex;align-items:flex-end;gap:10px;flex:1 1 auto;min-width:0}
+  .customer{display:flex;align-items:flex-end;gap:10px;flex:0 1 auto;min-width:0}
   .customer .lbl{white-space:nowrap;padding-bottom:6px}
   .customer-line{
-    flex:1 1 auto;min-width:240px;min-height:38px;
+    flex:0 1 60mm;width:60mm;min-width:32mm;min-height:38px;
     border-bottom:2px dotted #444;
     padding:2px 10px 5px;font-weight:bold;font-size:17px;line-height:1.6;
     word-break:break-word;
   }
   .sheet-head .date{white-space:nowrap;padding-bottom:6px;font-size:15px}
+  .phone-row{
+    display:flex;align-items:flex-end;gap:10px;
+    margin-bottom:14px;font-size:16px;
+  }
+  .phone-row .lbl{white-space:nowrap;padding-bottom:6px}
+  .phone-line{
+    flex:0 1 45mm;width:45mm;min-width:32mm;min-height:34px;
+    border-bottom:2px dotted #444;
+    padding:2px 10px 5px;font-weight:bold;font-size:16px;line-height:1.6;
+    direction:ltr;text-align:center;letter-spacing:.5px;word-break:break-all;
+  }
   .sheet h2{
-    text-align:center;font-size:26px;margin:0 0 16px;letter-spacing:.5px;
+    text-align:center;font-size:26px;margin:0 0 8px;letter-spacing:.5px;
     font-family:"Segoe UI",Tahoma,sans-serif;
   }
-  .sheet table{width:100%;border-collapse:collapse;direction:ltr}
+  .sheet-wrap{min-width:0;max-width:100%}
+  .sheet{min-width:0;max-width:100%}
+  .sheet table{width:100%;border-collapse:collapse;direction:ltr;table-layout:fixed}
   .sheet th,.sheet td{border:1.5px solid #222;padding:9px 12px;font-size:15px;vertical-align:middle}
   .sheet th{width:170px;text-align:left;background:#f2f2f2;font-family:"Segoe UI",Tahoma,sans-serif}
   .sheet td{font-family:ui-monospace,Consolas,"Courier New",monospace;word-break:break-all}
   .sheet td .q{display:block;font-family:"Segoe UI",Tahoma,sans-serif;font-size:14px;margin-bottom:3px}
   .sheet td .a{font-weight:bold}
   .sheet .empty{color:#999}
-  .sheet .warn-note{font-size:14.5px;line-height:2.1;margin:18px 0 0;text-align:justify}
-  .sheet .warn-note b{font-size:15px}
-  .sheet .sig{font-size:15px;line-height:2.2;margin:16px 0 0}
-  .sheet .sign-space{height:56px}
+  .sheet .warn-note{font-size:14.5px;font-weight:bold;line-height:2;margin:16px 0 0}
+  .sheet .warn-note .w2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .sheet .sig-row{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    gap:12px 24px;flex-wrap:wrap;font-size:15px;line-height:2;margin:14px 0 0;
+  }
+  .sheet .sig-name{
+    display:inline-block;min-width:45mm;border-bottom:2px dotted #444;
+    text-align:center;font-weight:bold;padding:0 8px;line-height:1.7;
+  }
+  .sheet .sign-space{height:72px}
   /* second copy + cut line exist for print only; screen stays one form */
   .copy-label,.cut-line,.copy.archive{display:none}
 
   @media (max-width:640px){
     .sheet{padding:18px 14px 16px}
-    .sheet-head{gap:8px;margin-bottom:10px}
-    .customer{flex:1 1 100%}
-    .customer-line{min-width:0}
-    .sheet-head .date{margin-right:auto;padding-bottom:0}
-    .sheet h2{font-size:21px;margin-bottom:12px}
+    .sheet-head{gap:8px;margin-bottom:4px}
+    .customer{gap:6px}
+    .customer-line{min-width:26mm;padding-inline:4px}
+    .sheet-head .date{font-size:13.5px}
+    .phone-row{gap:6px;margin-bottom:10px;font-size:14px}
+    .phone-line{min-width:28mm;padding-inline:4px;font-size:14.5px}
+    .sheet h2{font-size:21px;margin-bottom:6px}
     .sheet th{width:104px}
     .sheet th,.sheet td{padding:7px 8px;font-size:13px}
-    .sheet .warn-note,.sheet .sig{font-size:13.5px}
+    .sheet .warn-note,.sheet .sig-row{font-size:13.5px}
+    .sheet .sig-name{min-width:32mm}
   }
   @media print{
     @page{size:A4 portrait;margin:10mm}
@@ -121,9 +146,12 @@
       display:flex;flex-direction:column;
       page-break-inside:avoid;break-inside:avoid;
     }
-    .copy{display:flex;flex-direction:column;height:135mm;overflow:hidden}
+    .copy{display:flex;flex-direction:column;height:135mm;overflow:hidden;position:relative}
     .copy.archive{display:flex}
-    .copy-label{display:block;font-size:11.5px;font-weight:bold;color:#555;margin-bottom:4px}
+    .copy-label{
+      display:block;position:absolute;top:3px;inset-inline-start:0;
+      font-size:11.5px;font-weight:bold;color:#555;
+    }
     .cut-line{
       display:flex;align-items:center;gap:8px;height:4mm;
       color:#666;font-size:12px;line-height:1;
@@ -131,16 +159,17 @@
     .cut-line::before,.cut-line::after{
       content:"";flex:1;border-top:1.5px dashed #888;
     }
-    .sheet-head{margin-bottom:6px;font-size:15px}
-    .customer-line{min-width:70mm;min-height:30px}
-    .sheet h2{font-size:20px;margin-bottom:7px}
+    .sheet-head{margin-bottom:2px;font-size:15px}
+    .customer-line{flex-basis:60mm;width:60mm;min-width:0;min-height:28px}
+    .phone-row{margin-bottom:8px;font-size:15px}
+    .phone-line{flex-basis:45mm;width:45mm;min-width:0;min-height:26px;font-size:15px}
+    .sheet h2{font-size:20px;margin-bottom:4px}
     .sheet th,.sheet td{padding:4px 10px;font-size:13px}
     .sheet td .q{font-size:13px}
-    .sheet .warn-note{font-size:12.5px;line-height:1.85;margin-top:8px}
-    .sheet .warn-note b{font-size:13px}
-    .sheet .sig{font-size:13px;line-height:1.9;margin-top:6px}
+    .sheet .warn-note{font-size:13px;line-height:1.9;margin-top:8px}
+    .sheet .sig-row{font-size:13px;line-height:1.9;margin-top:8px;flex-wrap:nowrap}
     /* signature space absorbs any extra wrapped lines */
-    .sheet .sign-space{flex:1;min-height:16px;height:auto}
+    .sheet .sign-space{flex:1;min-height:14mm;height:auto}
   }
 </style>
 </head>
@@ -190,7 +219,10 @@
         <label class="f">نام مشتری
           <input id="in-buyer" type="text" autocomplete="off">
         </label>
-        <label class="f">تاریخ
+        <label class="f">شماره تلفن مشتری
+          <input id="in-phone" class="ltr" type="tel" inputmode="tel" autocomplete="off" spellcheck="false" dir="ltr">
+        </label>
+        <label class="f full">تاریخ
           <input id="in-date" type="text" autocomplete="off">
         </label>
       </div>
@@ -205,11 +237,12 @@
       <div class="sheet" id="sheet">
         <div class="copy" id="copy-customer">
           <div class="copy-label">نسخه مشتری</div>
+          <h2 dir="ltr">Apple ID</h2>
           <div class="sheet-head">
             <div class="customer"><span class="lbl">نام مشتری:</span><span class="customer-line" data-v="buyer"></span></div>
             <div class="date">تاریخ: <span data-v="date"></span></div>
           </div>
-          <h2 dir="ltr">Apple ID</h2>
+          <div class="phone-row"><span class="lbl">شماره تلفن مشتری:</span><span class="phone-line" data-v="phone" dir="ltr"></span></div>
           <table>
             <tr><th>ID</th><td data-v="email">—</td></tr>
             <tr><th>Password</th><td data-v="pass">—</td></tr>
@@ -219,9 +252,11 @@
             <tr><th>Q2</th><td><span class="q" data-v="security2">—</span><span class="a" data-v="security2ans"></span></td></tr>
             <tr><th>Q3</th><td><span class="q" data-v="security3">—</span><span class="a" data-v="security3ans"></span></td></tr>
           </table>
-          <p class="warn-note"><b>نکته مهم:</b> پس از لاگین کردن اپل آیدی حتماً از تنظیمات گزینه <span dir="ltr">Find My</span> را خاموش نمایید؛ در غیر این صورت مسئولیت بروز هرگونه مشکل به عهده خریدار می‌باشد. <span dir="ltr">(Settings&gt;AppleID&gt;Find My)</span></p>
-          <p class="sig">نکات فوق مورد تایید اینجانب می‌باشد.</p>
-          <p class="sig">امضاء و اثر انگشت:</p>
+          <p class="warn-note">نکته مهم: پس از لاگین کردن اپل آیدی حتماً از تنظیمات گزینه <span dir="ltr">Find My</span> را خاموش نمایید؛ در غیر این صورت <span class="w2"><span>مسئولیت بروز هرگونه مشکل به عهده خریدار می‌باشد.</span><span dir="ltr">(Settings&gt;AppleID&gt;Find My)</span></span></p>
+          <div class="sig-row">
+            <span>نکات فوق مورد تایید اینجانب <span class="sig-name"></span> می‌باشد.</span>
+            <span>امضاء و اثر انگشت:</span>
+          </div>
           <div class="sign-space"></div>
         </div>
         <div class="cut-line" aria-hidden="true"><span>✂</span></div>
@@ -287,14 +322,20 @@
       el.classList.toggle("empty", !value && !!dashWhenEmpty);
     });
   }
+  function latinDigits(s){
+    return String(s)
+      .replace(/[۰-۹]/g, function(d){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
+      .replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
+  }
   function render(){
     KEYS.forEach(function(k){
       setAll(k, $("in-"+k).value.trim(), k.indexOf("ans")===-1);
     });
     setAll("buyer", $("in-buyer").value.trim(), false);
+    setAll("phone", latinDigits($("in-phone").value.trim()), false);
     setAll("date", $("in-date").value.trim(), false);
   }
-  ["buyer","date"].concat(KEYS).forEach(function(k){
+  ["buyer","phone","date"].concat(KEYS).forEach(function(k){
     $("in-"+k).addEventListener("input", render);
   });
   $("in-date").value = todayJalali();
@@ -525,26 +566,37 @@
       "border:0;border-radius:11px;background:#0a6cff;color:#fff;cursor:pointer}" +
       ".sheet{background:#fff;max-width:210mm;margin:14px auto;padding:8mm 12mm;" +
       "box-shadow:0 8px 28px rgba(0,0,0,.10)}" +
-      ".copy{padding:4mm 0 6mm}" +
-      ".copy-label{font-size:11.5px;font-weight:bold;color:#555;margin-bottom:4px}" +
+      ".copy{padding:4mm 0 6mm;position:relative}" +
+      ".copy-label{position:absolute;top:calc(4mm + 5px);inset-inline-start:0;" +
+      "font-size:11.5px;font-weight:bold;color:#555}" +
       ".cut-line{display:flex;align-items:center;gap:8px;color:#666;font-size:12px;line-height:1}" +
       ".cut-line::before,.cut-line::after{content:'';flex:1;border-top:1.5px dashed #888}" +
-      ".sheet-head{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:14px;font-size:16px}" +
-      ".customer{display:flex;align-items:flex-end;gap:10px;flex:1 1 auto;min-width:0}" +
+      ".sheet-head{display:flex;align-items:flex-end;justify-content:space-between;" +
+      "gap:16px;flex-wrap:nowrap;margin-bottom:6px;font-size:16px}" +
+      ".customer{display:flex;align-items:flex-end;gap:10px;flex:0 1 auto;min-width:0}" +
       ".customer .lbl{white-space:nowrap;padding-bottom:6px}" +
-      ".customer-line{flex:1 1 auto;min-width:70mm;min-height:38px;border-bottom:2px dotted #444;" +
+      ".customer-line{flex:0 1 60mm;width:60mm;min-width:32mm;min-height:38px;border-bottom:2px dotted #444;" +
       "padding:2px 10px 5px;font-weight:bold;font-size:17px;line-height:1.6;word-break:break-word}" +
       ".sheet-head .date{white-space:nowrap;padding-bottom:6px;font-size:15px}" +
-      ".sheet h2{text-align:center;font-size:26px;margin:0 0 16px;font-family:'Segoe UI',Tahoma,sans-serif}" +
+      ".phone-row{display:flex;align-items:flex-end;gap:10px;margin-bottom:14px;font-size:16px}" +
+      ".phone-row .lbl{white-space:nowrap;padding-bottom:6px}" +
+      ".phone-line{flex:0 1 45mm;width:45mm;min-width:32mm;min-height:34px;border-bottom:2px dotted #444;" +
+      "padding:2px 10px 5px;font-weight:bold;font-size:16px;line-height:1.6;" +
+      "direction:ltr;text-align:center;letter-spacing:.5px;word-break:break-all}" +
+      ".sheet h2{text-align:center;font-size:26px;margin:0 0 8px;font-family:'Segoe UI',Tahoma,sans-serif}" +
       ".sheet table{width:100%;border-collapse:collapse;direction:ltr}" +
       ".sheet th,.sheet td{border:1.5px solid #222;padding:9px 12px;font-size:15px}" +
       ".sheet th{width:170px;text-align:left;background:#f2f2f2;font-family:'Segoe UI',Tahoma,sans-serif}" +
       ".sheet td{font-family:Consolas,'Courier New',monospace;word-break:break-all}" +
       ".sheet td .q{display:block;font-family:'Segoe UI',Tahoma,sans-serif;font-size:14px;margin-bottom:3px}" +
       ".sheet td .a{font-weight:bold}.sheet .empty{color:#999}" +
-      ".sheet .warn-note{font-size:14.5px;line-height:2.1;margin:18px 0 0;text-align:justify}" +
-      ".sheet .sig{font-size:15px;line-height:2.2;margin:16px 0 0}" +
-      ".sheet .sign-space{height:56px}" +
+      ".sheet .warn-note{font-size:14.5px;font-weight:bold;line-height:2;margin:16px 0 0}" +
+      ".sheet .warn-note .w2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}" +
+      ".sheet .sig-row{display:flex;justify-content:space-between;align-items:flex-end;" +
+      "gap:12px 24px;flex-wrap:wrap;font-size:15px;line-height:2;margin:14px 0 0}" +
+      ".sheet .sig-name{display:inline-block;min-width:45mm;border-bottom:2px dotted #444;" +
+      "text-align:center;font-weight:bold;padding:0 8px;line-height:1.7}" +
+      ".sheet .sign-space{height:72px}" +
       /* print rules last so they win over the screen rules above:
          ONE A4 portrait page, customer copy top half, archive copy
          bottom half, dashed cut line in the middle (135+4+135mm
@@ -554,15 +606,18 @@
       "height:274mm;max-height:274mm;overflow:hidden;display:flex;flex-direction:column;" +
       "page-break-inside:avoid;break-inside:avoid}" +
       ".copy{display:flex;flex-direction:column;height:135mm;overflow:hidden;padding:0}" +
+      ".copy-label{top:3px}" +
       ".cut-line{height:4mm}" +
-      ".sheet-head{margin-bottom:6px;font-size:15px}" +
-      ".customer-line{min-height:30px}" +
-      ".sheet h2{font-size:20px;margin-bottom:7px}" +
+      ".sheet-head{margin-bottom:2px;font-size:15px}" +
+      ".customer-line{flex-basis:60mm;width:60mm;min-width:0;min-height:28px}" +
+      ".phone-row{margin-bottom:8px;font-size:15px}" +
+      ".phone-line{flex-basis:45mm;width:45mm;min-width:0;min-height:26px;font-size:15px}" +
+      ".sheet h2{font-size:20px;margin-bottom:4px}" +
       ".sheet th,.sheet td{padding:4px 10px;font-size:13px}" +
       ".sheet td .q{font-size:13px}" +
-      ".sheet .warn-note{font-size:12.5px;line-height:1.85;margin-top:8px}" +
-      ".sheet .sig{font-size:13px;line-height:1.9;margin-top:6px}" +
-      ".sheet .sign-space{flex:1;min-height:16px;height:auto}}";
+      ".sheet .warn-note{font-size:13px;line-height:1.9;margin-top:8px}" +
+      ".sheet .sig-row{font-size:13px;line-height:1.9;margin-top:8px;flex-wrap:nowrap}" +
+      ".sheet .sign-space{flex:1;min-height:14mm;height:auto}}";
     var esc = name.replace(/&/g,"&amp;").replace(/</g,"&lt;");
     var doc = "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\"><head><meta charset=\"utf-8\">" +
       "<title>" + esc + "</title><style>" + css + "</style></head><body>" +
